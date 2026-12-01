@@ -24,10 +24,12 @@ import consulo.localize.LocalizeValue;
 import org.jspecify.annotations.Nullable;
 
 public class GoLanguage extends Language {
+  public static final String ID = "go";
+
   public static final Language INSTANCE = new GoLanguage();
 
   private GoLanguage() {
-    super("go", "text/go", "text/x-go", "application/x-go");
+    super(ID, "text/go", "text/x-go", "application/x-go");
   }
 
   @Override

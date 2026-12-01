@@ -17,7 +17,6 @@ package consulo.go.debug;
 
 import com.goide.GoLanguage;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.Language;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiFileFactory;
@@ -32,8 +31,8 @@ import org.jspecify.annotations.Nullable;
 @ExtensionImpl
 public class GoNativeDebuggerLanguageSupport implements NativeDebuggerLanguageSupport {
     @Override
-    public Language getLanguage() {
-        return GoLanguage.INSTANCE;
+    public String getLanguageId() {
+        return GoLanguage.ID;
     }
 
     @Override
