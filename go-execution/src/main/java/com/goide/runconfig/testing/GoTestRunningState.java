@@ -31,8 +31,7 @@ import consulo.execution.test.AbstractTestProxy;
 import consulo.execution.test.action.AbstractRerunFailedTestsAction;
 import consulo.execution.test.action.ToggleAutoTestAction;
 import consulo.execution.test.sm.SMTestRunnerConnectionUtil;
-import consulo.execution.test.sm.ui.SMTRunnerConsoleView;
-import consulo.execution.ui.console.ConsoleView;
+import consulo.execution.test.sm.ui.BaseSMTRunnerConsoleView;
 import consulo.execution.ui.console.TextConsoleBuilder;
 import consulo.execution.ui.console.TextConsoleBuilderFactory;
 import consulo.go.language.testing.GoTestFinder;
@@ -70,14 +69,14 @@ public class GoTestRunningState extends GoRunningState<GoTestRunConfiguration> {
 
     GoTestConsoleProperties consoleProperties = new GoTestConsoleProperties(myConfiguration, executor);
     String frameworkName = myConfiguration.getTestFramework().getName();
-    ConsoleView consoleView = SMTestRunnerConnectionUtil.createAndAttachConsole(frameworkName, processHandler, consoleProperties);
+    BaseSMTRunnerConsoleView consoleView = SMTestRunnerConnectionUtil.createAndAttachConsole(frameworkName, processHandler, consoleProperties);
     consoleView.addMessageFilter(new GoConsoleFilter(myConfiguration.getProject(), myModule, myConfiguration.getWorkingDirectoryUrl()));
     ProcessTerminatedListener.attach(processHandler);
 
     DefaultExecutionResult executionResult = new DefaultExecutionResult(consoleView, processHandler);
     AbstractRerunFailedTestsAction rerunFailedTestsAction = consoleProperties.createRerunFailedTestsAction(consoleView);
     if (rerunFailedTestsAction != null) {
-      rerunFailedTestsAction.setModelProvider(((SMTRunnerConsoleView)consoleView)::getResultsViewer);
+      rerunFailedTestsAction.setModelProvider(consoleView::getResultsViewer);
       executionResult.setRestartActions(rerunFailedTestsAction, new ToggleAutoTestAction());
     }
     else {
