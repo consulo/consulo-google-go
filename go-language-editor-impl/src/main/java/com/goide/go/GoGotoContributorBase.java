@@ -13,12 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.go;
 
 import com.goide.psi.GoNamedElement;
 import consulo.application.progress.ProgressManager;
-import consulo.application.util.function.Processor;
 import consulo.content.scope.SearchScope;
 import consulo.ide.navigation.ChooseByNameContributorEx;
 import consulo.language.psi.scope.GlobalSearchScope;
@@ -27,6 +25,8 @@ import consulo.language.psi.stub.IdFilter;
 import consulo.language.psi.stub.StubIndex;
 import consulo.language.psi.stub.StubIndexKey;
 import consulo.navigation.NavigationItem;
+
+import java.util.function.Predicate;
 
 
 public class GoGotoContributorBase<T extends GoNamedElement> implements ChooseByNameContributorEx {
@@ -40,7 +40,7 @@ public class GoGotoContributorBase<T extends GoNamedElement> implements ChooseBy
   }
 
   @Override
-  public void processNames(Processor<String> processor, SearchScope scope, IdFilter filter) {
+  public void processNames(Predicate<String> processor, SearchScope scope, IdFilter filter) {
     for (StubIndexKey<String, T> key : myIndexKeys) {
       ProgressManager.checkCanceled();
       StubIndex.getInstance().processAllKeys(key, processor, (GlobalSearchScope) scope, filter);
@@ -48,13 +48,11 @@ public class GoGotoContributorBase<T extends GoNamedElement> implements ChooseBy
   }
 
   @Override
-  public void processElementsWithName(String s,
-                                      Processor<NavigationItem> processor,
-                                      FindSymbolParameters parameters) {
+  public void processElementsWithName(String s, Predicate<NavigationItem> processor, FindSymbolParameters parameters) {
     for (StubIndexKey<String, T> key : myIndexKeys) {
       ProgressManager.checkCanceled();
-      StubIndex.getInstance().processElements(key, s, parameters.getProject(), (GlobalSearchScope) parameters.getSearchScope(), parameters.getIdFilter(),
-          myClazz, processor);
+      StubIndex.getInstance()
+          .processElements(key, s, parameters.getProject(), parameters.getSearchScope(), parameters.getIdFilter(), myClazz, processor);
     }
   }
 }

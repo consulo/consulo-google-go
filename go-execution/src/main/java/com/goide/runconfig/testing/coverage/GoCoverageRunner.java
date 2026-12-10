@@ -129,21 +129,21 @@ public class GoCoverageRunner extends CoverageRunner {
       int max = -1;
       IntObjectMap<CoverageLineImpl> linesMap = IntMaps.newIntObjectHashMap();
       for (GoCoverageProjectData.RangeData rangeData : fileData.myRangesData.values()) {
-        for (int i = rangeData.startLine; i <= rangeData.endLine; i++) {
+        for (int i = rangeData.startLine(); i <= rangeData.endLine(); i++) {
           CoverageLineImpl existingData = linesMap.get(i);
           if (existingData != null) {
-            existingData.setHits(existingData.getHits() + rangeData.hits);
+            existingData.setHits(existingData.getHits() + rangeData.hits());
             // a line covered by several ranges is only partially covered
             existingData.setStatus(LineStatus.PARTIALLY_COVERED);
           }
           else {
             CoverageLineImpl newData = new CoverageLineImpl(i, null);
-            newData.setHits(rangeData.hits);
-            newData.setStatus(rangeData.hits > 0 ? LineStatus.COVERED : LineStatus.NOT_COVERED);
+            newData.setHits(rangeData.hits());
+            newData.setStatus(rangeData.hits() > 0 ? LineStatus.COVERED : LineStatus.NOT_COVERED);
             linesMap.put(i, newData);
           }
         }
-        max = Math.max(max, rangeData.endLine);
+        max = Math.max(max, rangeData.endLine());
       }
 
       List<CoverageLine> linesArray = new ArrayList<>(Collections.nCopies(max + 1, (CoverageLine)null));

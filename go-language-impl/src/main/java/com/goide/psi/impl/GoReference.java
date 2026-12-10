@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.psi.impl;
 
 import com.goide.psi.*;
 import com.goide.util.GoUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.access.RequiredWriteAction;
 import consulo.application.util.RecursionManager;
 import consulo.document.util.TextRange;
 import consulo.go.GoConstants;
@@ -26,17 +27,18 @@ import consulo.language.psi.resolve.ResolveCache;
 import consulo.language.psi.resolve.ResolveState;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.util.IncorrectOperationException;
-import consulo.language.util.ModuleUtilCore;
 import consulo.util.collection.ContainerUtil;
 import consulo.util.collection.OrderedSet;
 import consulo.util.dataholder.Key;
-import consulo.util.lang.Comparing;
 import consulo.util.lang.ObjectUtil;
-import consulo.util.lang.function.Condition;
 
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 
 import static com.goide.psi.impl.GoPsiImplUtil.*;
 
@@ -47,6 +49,7 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
   private static final ResolveCache.PolyVariantResolver<GoReference> MY_RESOLVER =
     (r, incompleteCode) -> r.resolveInner();
 
+  @RequiredReadAction
   public GoReference(GoReferenceExpressionBase o) {
     super(o, TextRange.from(o.getIdentifier().getStartOffsetInParent(), o.getIdentifier().getTextLength()));
   }
@@ -57,6 +60,7 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     return element != null ? element.getContainingFile() : null;
   }
 
+  @RequiredReadAction
   private ResolveResult[] resolveInner() {
     if (!myElement.isValid()) return ResolveResult.EMPTY_ARRAY;
     Collection<ResolveResult> result = new OrderedSet<>();
@@ -74,11 +78,13 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
   }
 
   @Override
+  @RequiredReadAction
   public ResolveResult[] multiResolve(boolean incompleteCode) {
     if (!myElement.isValid()) return ResolveResult.EMPTY_ARRAY;
     return ResolveCache.getInstance(myElement.getProject()).resolveWithCaching(this, MY_RESOLVER, false, false);
   }
 
+  @RequiredReadAction
   public boolean processResolveVariants(GoScopeProcessor processor) {
     PsiFile file = myElement.getContainingFile();
     if (!(file instanceof GoFile)) return false;
@@ -89,6 +95,7 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
            : processUnqualifiedResolve((GoFile)file, processor, state);
   }
 
+  @RequiredReadAction
   private boolean processQualifierExpression(GoFile file,
                                              GoReferenceExpressionBase qualifier,
                                              GoScopeProcessor processor,
@@ -148,11 +155,12 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     return processInTypeRef(type.getTypeReferenceExpression(), processor, state);
   }
 
+  @RequiredReadAction
   private boolean processExistingType(GoType type, GoScopeProcessor processor, ResolveState state) {
     PsiFile file = type.getContainingFile();
     if (!(file instanceof GoFile)) return true;
     PsiFile myFile = ObjectUtil.notNull(getContextFile(state), myElement.getContainingFile());
-    if (!(myFile instanceof GoFile) || !allowed(file, myFile, ModuleUtilCore.findModuleForPsiElement(myFile))) return true;
+    if (!(myFile instanceof GoFile) || !allowed(file, myFile, myFile.getModule())) return true;
 
     boolean localResolve = isLocalResolve(myFile, file);
 
@@ -166,8 +174,8 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     if (type instanceof GoStructType) {
       GoScopeProcessorBase delegate = createDelegate(processor);
       type.processDeclarations(delegate, ResolveState.initial(), null, myElement);
-      List<GoTypeReferenceExpression> interfaceRefs = ContainerUtil.newArrayList();
-      List<GoTypeReferenceExpression> structRefs = ContainerUtil.newArrayList();
+      List<GoTypeReferenceExpression> interfaceRefs = new ArrayList<>();
+      List<GoTypeReferenceExpression> structRefs = new ArrayList<>();
       for (GoFieldDeclaration d : ((GoStructType)type).getFieldDeclarationList()) {
         if (!processNamedElements(processor, state, d.getFieldDefinitionList(), localResolve)) return false;
         GoAnonymousFieldDefinition anon = d.getAnonymousFieldDefinition();
@@ -197,8 +205,8 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     if (!(originFile instanceof GoFile) || !(externalFile instanceof GoFile)) return false;
     GoFile o1 = (GoFile)originFile.getOriginalFile();
     GoFile o2 = (GoFile)externalFile.getOriginalFile();
-    return Comparing.equal(o1.getImportPath(false), o2.getImportPath(false))
-           && Comparing.equal(o1.getPackageName(), o2.getPackageName());
+    return Objects.equals(o1.getImportPath(false), o2.getImportPath(false))
+      && Objects.equals(o1.getPackageName(), o2.getPackageName());
   }
 
   private boolean processCollectedRefs(List<GoTypeReferenceExpression> refs,
@@ -226,21 +234,19 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     return true;
   }
 
-  private boolean processUnqualifiedResolve(GoFile file,
-                                            GoScopeProcessor processor,
-                                            ResolveState state) {
+  @RequiredReadAction
+  private boolean processUnqualifiedResolve(GoFile file, GoScopeProcessor processor, ResolveState state) {
     if (getIdentifier().textMatches("_")) return processor.execute(myElement, state);
 
     PsiElement parent = myElement.getParent();
 
-    if (parent instanceof GoSelectorExpr) {
-      boolean result = processSelector((GoSelectorExpr)parent, processor, state, myElement);
+    if (parent instanceof GoSelectorExpr selectorExpr) {
+      boolean result = processSelector(selectorExpr, processor, state, myElement);
       if (processor.isCompletion()) return result;
       if (!result || prevDot(myElement)) return false;
     }
 
-    PsiElement grandPa = parent.getParent();
-    if (grandPa instanceof GoSelectorExpr && !processSelector((GoSelectorExpr)grandPa, processor, state, parent)) return false;
+    if (parent.getParent() instanceof GoSelectorExpr selectorExpr && !processSelector(selectorExpr, processor, state, parent)) return false;
     
     if (prevDot(parent)) return false;
 
@@ -267,6 +273,7 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     return processNamedElements(processor, state, delegate.getVariants(), localResolve);
   }
 
+  @RequiredReadAction
   private boolean processSelector(GoSelectorExpr parent,
                                   GoScopeProcessor processor,
                                   ResolveState state,
@@ -274,7 +281,7 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
     List<GoExpression> list = parent.getExpressionList();
     if (list.size() > 1 && list.get(1).isEquivalentTo(another)) {
       GoExpression e = list.get(0);
-      List<GoReferenceExpression> refs = ContainerUtil.newArrayList(PsiTreeUtil.findChildrenOfType(e, GoReferenceExpression.class));
+      List<GoReferenceExpression> refs = new ArrayList<>(PsiTreeUtil.findChildrenOfType(e, GoReferenceExpression.class));
       GoExpression o = refs.size() > 1 ? refs.get(refs.size() - 1) : e;
       PsiReference ref = o.getReference();
       PsiElement resolve = ref != null ? ref.resolve() : null;
@@ -296,20 +303,28 @@ public class GoReference extends GoReferenceBase<GoReferenceExpressionBase> {
   }
 
   @Override
-  protected boolean processFileEntities(GoFile file,
-                                        GoScopeProcessor processor,
-                                        ResolveState state,
-                                        boolean localProcessing) {
-    if (!processNamedElements(processor, state, file.getConstants(), o -> !Comparing.equal(GoConstants.IOTA, o.getName()) ||
-                                                                    !builtin(o) ||
-           PsiTreeUtil.getParentOfType(getContextElement(state), GoConstSpec.class) != null, localProcessing, false)) return false;
+  @RequiredReadAction
+  protected boolean processFileEntities(GoFile file, GoScopeProcessor processor, ResolveState state, boolean localProcessing) {
+    if (!processNamedElements(
+      processor,
+      state,
+      file.getConstants(),
+      o -> !Objects.equals(GoConstants.IOTA, o.getName())
+        || !builtin(o)
+        || PsiTreeUtil.getParentOfType(getContextElement(state), GoConstSpec.class) != null,
+      localProcessing,
+      false
+    )) {
+      return false;
+    }
     if (!processNamedElements(processor, state, file.getVars(), localProcessing)) return false;
-    Condition<GoNamedElement> dontProcessInit = o -> o instanceof GoFunctionDeclaration && !Comparing.equal(o.getName(), GoConstants.INIT);
+    Predicate<GoNamedElement> dontProcessInit = o -> o instanceof GoFunctionDeclaration && !Objects.equals(o.getName(), GoConstants.INIT);
     if (!processNamedElements(processor, state, file.getFunctions(), dontProcessInit, localProcessing, false)) return false;
     return processNamedElements(processor, state, file.getTypes(), localProcessing);
   }
 
   @Override
+  @RequiredWriteAction
   public PsiElement handleElementRename(String newElementName) throws IncorrectOperationException {
     getIdentifier().replace(GoElementFactory.createIdentifierFromText(myElement.getProject(), newElementName));
     return myElement;

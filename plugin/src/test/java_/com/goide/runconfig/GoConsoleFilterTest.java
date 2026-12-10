@@ -13,23 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.runconfig;
 
-import com.goide.util.GoConsoleFilter;
-import java.io.IOException;
-import java.util.List;
-
-
 import com.goide.GoCodeInsightFixtureTestCase;
+import com.goide.util.GoConsoleFilter;
 import com.intellij.execution.filters.Filter;
 import com.intellij.execution.filters.HyperlinkInfo;
 import com.intellij.execution.filters.OpenFileHyperlinkInfo;
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
-import com.intellij.openapi.util.ThrowableComputable;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.util.containers.ContainerUtil;
+import consulo.application.WriteAction;
+
+import java.io.IOException;
+import java.util.List;
 
 public abstract class GoConsoleFilterTest extends GoCodeInsightFixtureTestCase {
   private GoConsoleFilter myFilter;
@@ -124,15 +121,12 @@ public abstract class GoConsoleFilterTest extends GoCodeInsightFixtureTestCase {
   }
 
   private VirtualFile createTestRoot(String rootName) throws IOException {
-    return ApplicationManager.getApplication().runWriteAction(new ThrowableComputable<VirtualFile, IOException>() {
-      @Override
-      public VirtualFile compute() throws IOException {
-        VirtualFile workingDirectory = myFixture.getTempDirFixture().findOrCreateDir(rootName);
-        workingDirectory.createChildData(this, rootName + ".go");
-        VirtualFile childDirectory = workingDirectory.createChildDirectory(this, "src");
-        childDirectory.createChildData(this, "nested" + Character.toUpperCase(rootName.charAt(0)) + rootName.substring(1) + ".go");
-        return workingDirectory;
-      }
+    return WriteAction.compute(() -> {
+      VirtualFile workingDirectory = myFixture.getTempDirFixture().findOrCreateDir(rootName);
+      workingDirectory.createChildData(this, rootName + ".go");
+      VirtualFile childDirectory = workingDirectory.createChildDirectory(this, "src");
+      childDirectory.createChildData(this, "nested" + Character.toUpperCase(rootName.charAt(0)) + rootName.substring(1) + ".go");
+      return workingDirectory;
     });
   }
 }

@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.completion;
 
 import consulo.application.progress.ProgressManager;
@@ -22,13 +21,13 @@ import consulo.application.util.function.CommonProcessors;
 import java.util.Collection;
 
 public class CancellableCollectProcessor<T> extends CommonProcessors.CollectProcessor<T> {
-  public CancellableCollectProcessor(Collection<T> collection) {
-    super(collection);
-  }
+    public CancellableCollectProcessor(Collection<T> collection) {
+        super(collection);
+    }
 
-  @Override
-  public boolean process(T s) {
-    ProgressManager.checkCanceled();
-    return super.process(s);
-  }
+    @Override
+    public boolean test(T s) {
+        ProgressManager.checkCanceled();
+        return super.test(s);
+    }
 }

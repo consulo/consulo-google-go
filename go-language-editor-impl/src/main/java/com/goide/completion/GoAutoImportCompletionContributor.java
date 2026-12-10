@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.completion;
 
 import com.goide.GoLanguage;
@@ -23,9 +22,9 @@ import com.goide.psi.impl.GoPsiImplUtil;
 import com.goide.psi.impl.GoTypeReference;
 import com.goide.stubs.index.GoIdFilter;
 import com.goide.util.GoUtil;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.progress.ProgressManager;
-import consulo.application.util.function.Processor;
 import consulo.application.util.matcher.PrefixMatcher;
 import consulo.document.util.TextRange;
 import consulo.go.language.testing.GoTestFinder;
@@ -39,15 +38,15 @@ import consulo.language.psi.PsiReference;
 import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.psi.stub.IdFilter;
 import consulo.language.psi.stub.StubIndex;
-import consulo.language.util.ModuleUtilCore;
 import consulo.language.util.ProcessingContext;
 import consulo.module.Module;
 import consulo.project.Project;
 import consulo.util.collection.ContainerUtil;
 import consulo.virtualFileSystem.VirtualFile;
-
 import org.jspecify.annotations.Nullable;
+
 import java.util.*;
+import java.util.function.Predicate;
 
 import static com.goide.completion.GoCompletionUtil.createPrefixMatcher;
 import static com.goide.psi.impl.GoPsiImplUtil.prevDot;
@@ -59,9 +58,8 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
   public GoAutoImportCompletionContributor() {
     extend(CompletionType.BASIC, inGoFile(), new CompletionProvider() {
       @Override
-      public void addCompletions(CompletionParameters parameters,
-                                    ProcessingContext context,
-                                    CompletionResultSet result) {
+      @RequiredReadAction
+      public void addCompletions(CompletionParameters parameters, ProcessingContext context, CompletionResultSet result) {
         PsiElement position = parameters.getPosition();
         PsiElement parent = position.getParent();
         if (prevDot(parent)) return;
@@ -79,7 +77,7 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
         GoReferenceExpressionBase qualifier = ((GoReferenceExpressionBase)parent).getQualifier();
         if (qualifier != null && qualifier.getReference() != null && qualifier.getReference().resolve() != null) return;
 
-        ArrayList<ElementProcessor> processors = ContainerUtil.newArrayList();
+        ArrayList<ElementProcessor> processors = new ArrayList<>();
         if (parent instanceof GoReferenceExpression && !GoPsiImplUtil.isUnaryBitAndExpression(parent)) {
           processors.add(new FunctionsProcessor());
           processors.add(new VariablesAndConstantsProcessor());
@@ -89,7 +87,7 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
         }
         if (processors.isEmpty()) return;
 
-        Module module = ModuleUtilCore.findModuleForPsiElement(psiFile);
+        Module module = psiFile.getModule();
         NamedElementProcessor processor = new NamedElementProcessor(processors, file, result, module);
         Project project = position.getProject();
         GlobalSearchScope scope = new GoUtil.ExceptTestsScope(GoUtil.goPathResolveScope(file));
@@ -102,13 +100,14 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
         for (String name : sortedKeys) {
           processor.setName(name);
           for (GoNamedElement element : StubIndex.getElements(ALL_PUBLIC_NAMES, name, project, scope, idFilter, GoNamedElement.class)) {
-            if (!processor.process(element)) {
+            if (!processor.test(element)) {
               break;
             }
           }
         }
       }
 
+      @RequiredReadAction
       private CompletionResultSet adjustMatcher(CompletionParameters parameters,
                                                 CompletionResultSet result,
                                                 PsiElement parent) {
@@ -140,12 +139,17 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
     }
 
     Set<String> allNames = new HashSet<>();
-    StubIndex.getInstance().processAllKeys(ALL_PUBLIC_NAMES, new CancellableCollectProcessor<String>(allNames) {
-      @Override
-      protected boolean accept(String s) {
-        return emptyPrefix || matcher.prefixMatches(s) || packagesWithAliases.contains(substringBefore(s, '.'));
-      }
-    }, scope, idFilter);
+    StubIndex.getInstance().processAllKeys(
+      ALL_PUBLIC_NAMES,
+      new CancellableCollectProcessor<>(allNames) {
+        @Override
+        protected boolean accept(String s) {
+          return emptyPrefix || matcher.prefixMatches(s) || packagesWithAliases.contains(substringBefore(s, '.'));
+        }
+      },
+      scope,
+      idFilter
+    );
 
     if (emptyPrefix) {
       return allNames;
@@ -237,7 +241,7 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
 
   private static class TypesProcessor implements ElementProcessor {
     @Nullable
-	private final PsiElement myParent;
+    private final PsiElement myParent;
 
     public TypesProcessor(@Nullable PsiElement parent) {
       myParent = parent;
@@ -281,11 +285,11 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
     }
   }
 
-  private static class NamedElementProcessor implements Processor<GoNamedElement> {
-	private final Collection<ElementProcessor> myProcessors;
-	private final CompletionResultSet myResult;
-	private String myName = "";
-	private final Map<String, GoImportSpec> myImportedPackages;
+  private static class NamedElementProcessor implements Predicate<GoNamedElement> {
+    private final Collection<ElementProcessor> myProcessors;
+    private final CompletionResultSet myResult;
+    private String myName = "";
+    private final Map<String, GoImportSpec> myImportedPackages;
     @Nullable private final Module myModule;
     private final boolean myVendoringEnabled;
 
@@ -305,7 +309,7 @@ public class GoAutoImportCompletionContributor extends CompletionContributor {
     }
 
     @Override
-    public boolean process(GoNamedElement element) {
+    public boolean test(GoNamedElement element) {
       ProgressManager.checkCanceled();
       Boolean allowed = null;
       ExistingImportData importData = null;
