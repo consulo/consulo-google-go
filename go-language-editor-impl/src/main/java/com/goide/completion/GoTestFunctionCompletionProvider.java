@@ -24,7 +24,6 @@ import com.goide.stubs.index.GoMethodIndex;
 import com.goide.stubs.types.GoMethodDeclarationStubElementType;
 import com.goide.util.GoPackageUtil;
 import com.goide.util.GoUtil;
-import consulo.application.util.function.Processor;
 import consulo.component.util.text.UniqueNameGenerator;
 import consulo.document.Document;
 import consulo.go.GoConstants;
@@ -52,6 +51,7 @@ import consulo.util.lang.StringUtil;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class GoTestFunctionCompletionProvider implements CompletionProvider {
   @Override
@@ -79,7 +79,7 @@ public class GoTestFunctionCompletionProvider implements CompletionProvider {
       Collection<String> methodKeys = new HashSet<>();
       StubIndex.getInstance().processAllKeys(GoMethodIndex.KEY, new CancellableCollectProcessor<>(methodKeys), scope, idFilter);
       for (String key : methodKeys) {
-        Processor<GoMethodDeclaration> processor = declaration -> {
+        Predicate<GoMethodDeclaration> processor = declaration -> {
           GoMethodDeclarationStubElementType.calcTypeText(declaration);
           String typeText = key.substring(Math.min(key.indexOf('.') + 1, key.length()));
           String methodName = declaration.getName();

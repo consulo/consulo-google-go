@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.stubs.index;
 
 import consulo.application.progress.ProgressManager;
@@ -29,13 +28,13 @@ import consulo.logging.Logger;
 import consulo.module.content.ProjectRootManager;
 import consulo.project.Project;
 import consulo.util.dataholder.Key;
-import consulo.util.lang.function.Condition;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.VirtualFileManager;
 import consulo.virtualFileSystem.VirtualFileWithId;
-
 import org.jspecify.annotations.Nullable;
+
 import java.util.BitSet;
+import java.util.function.Predicate;
 
 public class GoIdFilter extends IdFilter {
   public static final Logger LOG = Logger.getInstance(GoIdFilter.class);
@@ -63,11 +62,11 @@ public class GoIdFilter extends IdFilter {
 
   private static IdFilter createIdFilter(Project project,
                                          Key<CachedValue<IdFilter>> cacheKey,
-                                         Condition<VirtualFile> filterCondition) {
+                                         Predicate<VirtualFile> filterCondition) {
     return CachedValuesManager.getManager(project).getCachedValue(project, cacheKey, () -> {
       BitSet bitSet = new BitSet();
       ContentIterator iterator = fileOrDir -> {
-        if (filterCondition.value(fileOrDir)) {
+        if (filterCondition.test(fileOrDir)) {
           addToBitSet(bitSet, fileOrDir);
         }
         ProgressManager.checkCanceled();

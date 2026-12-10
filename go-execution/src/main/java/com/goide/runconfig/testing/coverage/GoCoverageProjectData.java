@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.runconfig.testing.coverage;
 
 import consulo.execution.coverage.data.CoverageProjectData;
@@ -22,177 +21,137 @@ import consulo.execution.coverage.data.CoverageUnitImpl;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
-import consulo.application.util.function.Processor;
-
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 public class GoCoverageProjectData implements CoverageProjectData {
-  private final Map<String, FileData> myFilesData = new HashMap<>();
-  private final Map<String, CoverageUnit> myUnits = new HashMap<>();
+    private final Map<String, FileData> myFilesData = new HashMap<>();
+    private final Map<String, CoverageUnit> myUnits = new HashMap<>();
 
-  public void processFiles(Processor<FileData> processor) {
-    for (FileData fileData : myFilesData.values()) {
-      if (!processor.process(fileData)) {
-        return;
-      }
-    }
-  }
-
-  public void processFile(String filePath, Processor<RangeData> processor) {
-    FileData fileData = myFilesData.get(filePath);
-    if (fileData != null) {
-      for (RangeData rangeData : fileData.myRangesData.values()) {
-        if (!processor.process(rangeData)) {
-          return;
-        }
-      }
-    }
-  }
-
-  public void addData(String filePath, int startLine, int startColumn, int endLine, int endColumn, int statements, int hits) {
-    FileData fileData = myFilesData.computeIfAbsent(filePath, FileData::new);
-    fileData.add(startLine, startColumn, endLine, endColumn, statements, hits);
-  }
-
-  @Nullable
-  @Override
-  public CoverageUnit getUnit(String name) {
-    return myUnits.get(name);
-  }
-
-  @Override
-  public CoverageUnit getOrCreateUnit(String name) {
-    return myUnits.computeIfAbsent(name, CoverageUnitImpl::new);
-  }
-
-  @Override
-  public Collection<CoverageUnit> getUnits() {
-    return myUnits.values();
-  }
-
-  @Override
-  public void merge(CoverageProjectData data) {
-    if (data instanceof GoCoverageProjectData) {
-      for (Map.Entry<String, FileData> entry : ((GoCoverageProjectData) data).myFilesData.entrySet()) {
-        String filePath = entry.getKey();
-        FileData fileData = myFilesData.get(filePath);
-        FileData fileDataToMerge = entry.getValue();
-        if (fileData != null) {
-          for (Map.Entry<String, RangeData> dataEntry : fileDataToMerge.myRangesData.entrySet()) {
-            RangeData existingRangeData = fileData.myRangesData.get(dataEntry.getKey());
-            if (existingRangeData != null) {
-              fileData.myRangesData.put(dataEntry.getKey(),
-                  new RangeData(existingRangeData.startLine, existingRangeData.startColumn, existingRangeData.endLine,
-                      existingRangeData.endColumn, existingRangeData.statements,
-                      existingRangeData.hits + dataEntry.getValue().hits));
-            } else {
-              fileData.myRangesData.put(dataEntry.getKey(), dataEntry.getValue());
+    public void processFiles(Predicate<FileData> processor) {
+        for (FileData fileData : myFilesData.values()) {
+            if (!processor.test(fileData)) {
+                return;
             }
-          }
-        } else {
-          myFilesData.put(filePath, fileDataToMerge);
         }
-      }
-    }
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) return true;
-    if (!(o instanceof GoCoverageProjectData)) return false;
-
-    GoCoverageProjectData data = (GoCoverageProjectData) o;
-    return myFilesData.equals(data.myFilesData);
-  }
-
-  @Override
-  public int hashCode() {
-    return myFilesData.hashCode();
-  }
-
-  public static class FileData {
-    public final String myFilePath;
-    public final Map<String, RangeData> myRangesData = new HashMap<>();
-
-    public FileData(String filePath) {
-      myFilePath = filePath;
     }
 
-    public void add(int startLine, int startColumn, int endLine, int endColumn, int statements, int hits) {
-      myRangesData.put(rangeKey(startLine, startColumn, endLine, endColumn),
-          new RangeData(startLine, startColumn, endLine, endColumn, statements, hits));
+    public void processFile(String filePath, Predicate<RangeData> processor) {
+        FileData fileData = myFilesData.get(filePath);
+        if (fileData != null) {
+            for (RangeData rangeData : fileData.myRangesData.values()) {
+                if (!processor.test(rangeData)) {
+                    return;
+                }
+            }
+        }
+    }
+
+    public void addData(String filePath, int startLine, int startColumn, int endLine, int endColumn, int statements, int hits) {
+        FileData fileData = myFilesData.computeIfAbsent(filePath, FileData::new);
+        fileData.add(startLine, startColumn, endLine, endColumn, statements, hits);
+    }
+
+    @Nullable
+    @Override
+    public CoverageUnit getUnit(String name) {
+        return myUnits.get(name);
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (this == o) return true;
-      if (!(o instanceof FileData)) return false;
-
-      FileData fileData = (FileData) o;
-
-      if (!myFilePath.equals(fileData.myFilePath)) return false;
-      return myRangesData.equals(fileData.myRangesData);
+    public CoverageUnit getOrCreateUnit(String name) {
+        return myUnits.computeIfAbsent(name, CoverageUnitImpl::new);
     }
 
     @Override
-    public int hashCode() {
-      int result = myFilePath.hashCode();
-      result = 31 * result + myRangesData.hashCode();
-      return result;
-    }
-  }
-
-  public static class RangeData {
-    public final int startLine;
-    public final int startColumn;
-    public final int endLine;
-    public final int endColumn;
-    public final int hits;
-    public final int statements;
-
-    public RangeData(int startLine, int startColumn, int endLine, int endColumn, int statements, int hits) {
-      this.startLine = startLine;
-      this.startColumn = startColumn;
-      this.endLine = endLine;
-      this.endColumn = endColumn;
-      this.hits = hits;
-      this.statements = statements;
+    public Collection<CoverageUnit> getUnits() {
+        return myUnits.values();
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (this == o) return true;
-      if (!(o instanceof RangeData)) return false;
+    public void merge(CoverageProjectData data) {
+        if (data instanceof GoCoverageProjectData goData) {
+            for (Map.Entry<String, FileData> entry : goData.myFilesData.entrySet()) {
+                String filePath = entry.getKey();
+                FileData fileData = myFilesData.get(filePath);
+                FileData fileDataToMerge = entry.getValue();
+                if (fileData != null) {
+                    for (Map.Entry<String, RangeData> dataEntry : fileDataToMerge.myRangesData.entrySet()) {
+                        fileData.myRangesData.merge(
+                            dataEntry.getKey(),
+                            dataEntry.getValue(),
+                            (a, b) -> new RangeData(
+                                a.startLine(),
+                                a.startColumn(),
+                                a.endLine(),
+                                a.endColumn(),
+                                a.statements(),
+                                a.hits() + b.hits()
+                            )
+                        );
+                    }
+                }
+                else {
+                    myFilesData.put(filePath, fileDataToMerge);
+                }
+            }
+        }
+    }
 
-      RangeData data = (RangeData) o;
-
-      if (startLine != data.startLine) return false;
-      if (startColumn != data.startColumn) return false;
-      if (endLine != data.endLine) return false;
-      if (endColumn != data.endColumn) return false;
-      if (hits != data.hits) return false;
-      return statements == data.statements;
+    @Override
+    public boolean equals(@Nullable Object o) {
+        return this == o
+            || o instanceof GoCoverageProjectData that && myFilesData.equals(that.myFilesData);
     }
 
     @Override
     public int hashCode() {
-      int result = startLine;
-      result = 31 * result + startColumn;
-      result = 31 * result + endLine;
-      result = 31 * result + endColumn;
-      result = 31 * result + hits;
-      result = 31 * result + statements;
-      return result;
+        return myFilesData.hashCode();
     }
 
-    @Override
-    public String toString() {
-      return rangeKey(startLine, startColumn, endLine, endColumn) + "; hits: " + hits + "; statements: " + statements;
-    }
-  }
+    public static class FileData {
+        public final String myFilePath;
+        public final Map<String, RangeData> myRangesData = new HashMap<>();
 
-  private static String rangeKey(int startLine, int startColumn, int endLine, int endColumn) {
-    return startLine + ":" + startColumn + "-" + endLine + ":" + endColumn;
-  }
+        public FileData(String filePath) {
+            myFilePath = filePath;
+        }
+
+        public void add(int startLine, int startColumn, int endLine, int endColumn, int statements, int hits) {
+            myRangesData.put(
+                rangeKey(startLine, startColumn, endLine, endColumn),
+                new RangeData(startLine, startColumn, endLine, endColumn, statements, hits)
+            );
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            return this == o
+                || o instanceof FileData that && myFilePath.equals(that.myFilePath) && myRangesData.equals(that.myRangesData);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * myFilePath.hashCode() + myRangesData.hashCode();
+        }
+    }
+
+    public record RangeData(
+        int startLine,
+        int startColumn,
+        int endLine,
+        int endColumn,
+        int statements,
+        int hits
+    ) {
+        @Override
+        public String toString() {
+            return rangeKey(startLine, startColumn, endLine, endColumn) + "; hits: " + hits + "; statements: " + statements;
+        }
+    }
+
+    private static String rangeKey(int startLine, int startColumn, int endLine, int endColumn) {
+        return startLine + ":" + startColumn + "-" + endLine + ":" + endColumn;
+    }
 }

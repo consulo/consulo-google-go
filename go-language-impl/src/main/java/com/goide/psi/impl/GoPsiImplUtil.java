@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.psi.impl;
 
 import com.goide.GoTypes;
@@ -27,6 +26,7 @@ import com.goide.util.GoPackageUtil;
 import com.goide.util.GoStringLiteralEscaper;
 import com.goide.util.GoUtil;
 import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.access.RequiredWriteAction;
 import consulo.application.util.CachedValueProvider;
 import consulo.application.util.RecursionManager;
 import consulo.document.util.TextRange;
@@ -57,15 +57,16 @@ import consulo.util.lang.Comparing;
 import consulo.util.lang.ObjectUtil;
 import consulo.util.lang.StringUtil;
 import consulo.util.lang.Trinity;
-import consulo.util.lang.function.Condition;
 import consulo.util.lang.function.Predicates;
 import consulo.virtualFileSystem.VirtualFile;
-import org.jspecify.annotations.Nullable;
 import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static com.goide.psi.impl.GoLightType.*;
 import static consulo.language.editor.highlight.ReadWriteAccessDetector.Access.*;
@@ -878,33 +879,34 @@ public class GoPsiImplUtil {
         || GoTestFinder.isTestFile(referenceFile) && Comparing.equal(referenceFile.getParent(), declarationFile.getParent());
   }
 
+  @RequiredReadAction
   static boolean processNamedElements(PsiScopeProcessor processor,
                                       ResolveState state,
                                       Collection<? extends GoNamedElement> elements,
                                       boolean localResolve) {
-    //noinspection unchecked
-    return processNamedElements(processor, state, elements, Condition.TRUE, localResolve, false);
+    return processNamedElements(processor, state, elements, elem -> true, localResolve, false);
   }
 
+  @RequiredReadAction
   static boolean processNamedElements(PsiScopeProcessor processor,
                                       ResolveState state,
                                       Collection<? extends GoNamedElement> elements,
                                       boolean localResolve,
                                       boolean checkContainingFile) {
-    //noinspection unchecked
-    return processNamedElements(processor, state, elements, Condition.TRUE, localResolve, checkContainingFile);
+    return processNamedElements(processor, state, elements, elem -> true, localResolve, checkContainingFile);
   }
 
+  @RequiredReadAction
   static boolean processNamedElements(PsiScopeProcessor processor,
                                       ResolveState state,
                                       Collection<? extends GoNamedElement> elements,
-                                      Condition<GoNamedElement> condition,
+                                      Predicate<GoNamedElement> condition,
                                       boolean localResolve,
                                       boolean checkContainingFile) {
     PsiFile contextFile = checkContainingFile ? GoReference.getContextFile(state) : null;
-    Module module = contextFile != null ? ModuleUtilCore.findModuleForPsiElement(contextFile) : null;
+    Module module = contextFile != null ? contextFile.getModule() : null;
     for (GoNamedElement definition : elements) {
-      if (!condition.value(definition)) continue;
+      if (!condition.test(definition)) continue;
       if (!definition.isValid() || checkContainingFile && !allowed(definition.getContainingFile(), contextFile, module))
         continue;
       if ((localResolve || definition.isPublic()) && !processor.execute(definition, state)) return false;
@@ -940,17 +942,17 @@ public class GoPsiImplUtil {
     return owner instanceof GoFunctionLit ? null : owner;
   }
 
+  @RequiredReadAction
   private static List<GoMethodDeclaration> calcMethods(GoTypeSpec o) {
-    PsiFile file = o.getContainingFile().getOriginalFile();
-    if (file instanceof GoFile) {
-      String packageName = ((GoFile) file).getPackageName();
+    if (o.getContainingFile().getOriginalFile() instanceof GoFile goFile) {
+      String packageName = goFile.getPackageName();
       String typeName = o.getName();
       if (StringUtil.isEmpty(packageName) || StringUtil.isEmpty(typeName)) return Collections.emptyList();
       String key = packageName + "." + typeName;
-      Project project = ((GoFile) file).getProject();
-      GlobalSearchScope scope = GoPackageUtil.packageScope((GoFile) file);
+      Project project = goFile.getProject();
+      GlobalSearchScope scope = GoPackageUtil.packageScope(goFile);
       Collection<GoMethodDeclaration> declarations = GoMethodIndex.find(key, project, scope, GoIdFilter.getFilesFilter(scope));
-      return ContainerUtil.newArrayList(declarations);
+      return new ArrayList<>(declarations);
     }
     return Collections.emptyList();
   }
@@ -1003,7 +1005,7 @@ public class GoPsiImplUtil {
       if (parameters != null) {
         GoType parametersType = parameters.getType();
         if (parametersType != null) return parametersType;
-        List<GoType> composite = ContainerUtil.newArrayList();
+        List<GoType> composite = new ArrayList<>();
         for (GoParameterDeclaration p : parameters.getParameterDeclarationList()) {
           for (GoParamDefinition definition : p.getParamDefinitionList()) {
             composite.add(definition.getGoType(context));
@@ -1016,6 +1018,7 @@ public class GoPsiImplUtil {
     return null;
   }
 
+  @RequiredWriteAction
   public static GoImportSpec addImport(GoImportList importList, String packagePath, @Nullable String alias) {
     Project project = importList.getProject();
     GoImportDeclaration newDeclaration = GoElementFactory.createImportDeclaration(project, packagePath, alias, false);
@@ -1034,6 +1037,7 @@ public class GoPsiImplUtil {
     return addImportDeclaration(importList, newDeclaration);
   }
 
+  @RequiredWriteAction
   private static GoImportSpec addImportDeclaration(GoImportList importList, GoImportDeclaration newImportDeclaration) {
     GoImportDeclaration lastImport = ContainerUtil.getLastItem(importList.getImportDeclarationList());
     GoImportDeclaration importDeclaration = (GoImportDeclaration) importList.addAfter(newImportDeclaration, lastImport);
@@ -1051,6 +1055,7 @@ public class GoPsiImplUtil {
     return result;
   }
 
+  @RequiredWriteAction
   public static GoImportSpec addImportSpec(GoImportDeclaration declaration, String packagePath, @Nullable String alias) {
     PsiElement rParen = declaration.getRparen();
     if (rParen == null) {
@@ -1111,6 +1116,7 @@ public class GoPsiImplUtil {
     return getAlias(importSpec);
   }
 
+  @RequiredReadAction
   public static String getAlias(GoImportSpec importSpec) {
     GoImportSpecStub stub = importSpec.getStub();
     if (stub != null) {
@@ -1182,6 +1188,7 @@ public class GoPsiImplUtil {
     return s.substring(startOffset, endOffset);
   }
 
+  @RequiredReadAction
   public static TextRange getPathTextRange(GoImportString importString) {
     String text = importString.getText();
     return !text.isEmpty() && isQuote(text.charAt(0)) ? TextRange.create(1, text.length() - 1) : TextRange.EMPTY_RANGE;
@@ -1221,9 +1228,9 @@ public class GoPsiImplUtil {
     return new GoStringLiteralEscaper(o);
   }
 
+  @RequiredReadAction
   public static boolean prevDot(@Nullable PsiElement e) {
-    PsiElement prev = e == null ? null : PsiTreeUtil.prevVisibleLeaf(e);
-    return prev instanceof LeafElement && ((LeafElement) prev).getElementType() == GoTypes.DOT;
+    return e != null && PsiTreeUtil.prevVisibleLeaf(e) instanceof LeafElement leafElem && leafElem.getElementType() == GoTypes.DOT;
   }
 
   @Nullable
@@ -1231,11 +1238,12 @@ public class GoPsiImplUtil {
     return ObjectUtil.tryCast(resolveCallRaw(call), GoSignatureOwner.class);
   }
 
+  @RequiredReadAction
   public static PsiElement resolveCallRaw(@Nullable GoExpression call) {
-    if (!(call instanceof GoCallExpr)) return null;
-    GoExpression e = ((GoCallExpr) call).getExpression();
-    if (e instanceof GoSelectorExpr) {
-      GoExpression right = ((GoSelectorExpr) e).getRight();
+    if (!(call instanceof GoCallExpr callExpr)) return null;
+    GoExpression e = callExpr.getExpression();
+    if (e instanceof GoSelectorExpr selectorExpr) {
+      GoExpression right = selectorExpr.getRight();
       PsiReference reference = right instanceof GoReferenceExpression ? right.getReference() : null;
       return reference != null ? reference.resolve() : null;
     }
@@ -1263,6 +1271,7 @@ public class GoPsiImplUtil {
     return grandParent instanceof GoUnaryExpr && ((GoUnaryExpr) grandParent).getBitAnd() != null;
   }
 
+  @RequiredWriteAction
   public static GoVarSpec addSpec(GoVarDeclaration declaration,
                                   String name,
                                   @Nullable String type,
@@ -1292,6 +1301,7 @@ public class GoPsiImplUtil {
     return spec;
   }
 
+  @RequiredWriteAction
   public static GoConstSpec addSpec(GoConstDeclaration declaration,
                                     String name,
                                     @Nullable String type,
@@ -1321,6 +1331,7 @@ public class GoPsiImplUtil {
     return spec;
   }
 
+  @RequiredWriteAction
   public static void deleteSpec(GoVarDeclaration declaration, GoVarSpec specToDelete) {
     List<GoVarSpec> specList = declaration.getVarSpecList();
     int index = specList.indexOf(specToDelete);
@@ -1332,6 +1343,7 @@ public class GoPsiImplUtil {
     specToDelete.delete();
   }
 
+  @RequiredWriteAction
   public static void deleteSpec(GoConstDeclaration declaration, GoConstSpec specToDelete) {
     List<GoConstSpec> specList = declaration.getConstSpecList();
     int index = specList.indexOf(specToDelete);
@@ -1343,8 +1355,8 @@ public class GoPsiImplUtil {
     specToDelete.delete();
   }
 
-  public static void deleteExpressionFromAssignment(GoAssignmentStatement assignment,
-                                                    GoExpression expressionToDelete) {
+  @RequiredWriteAction
+  public static void deleteExpressionFromAssignment(GoAssignmentStatement assignment, GoExpression expressionToDelete) {
     GoExpression expressionValue = getRightExpression(assignment, expressionToDelete);
     if (expressionValue != null) {
       if (assignment.getExpressionList().size() == 1) {
@@ -1356,14 +1368,14 @@ public class GoPsiImplUtil {
     }
   }
 
+  @RequiredWriteAction
   public static void deleteDefinition(GoVarSpec spec, GoVarDefinition definitionToDelete) {
     List<GoVarDefinition> definitionList = spec.getVarDefinitionList();
     int index = definitionList.indexOf(definitionToDelete);
     assert index >= 0;
     if (definitionList.size() == 1) {
-      PsiElement parent = spec.getParent();
-      if (parent instanceof GoVarDeclaration) {
-        ((GoVarDeclaration) parent).deleteSpec(spec);
+      if (spec.getParent() instanceof GoVarDeclaration varDecl) {
+        varDecl.deleteSpec(spec);
       } else {
         spec.delete();
       }
@@ -1381,14 +1393,14 @@ public class GoPsiImplUtil {
     deleteElementFromCommaSeparatedList(definitionToDelete);
   }
 
+  @RequiredWriteAction
   public static void deleteDefinition(GoConstSpec spec, GoConstDefinition definitionToDelete) {
     List<GoConstDefinition> definitionList = spec.getConstDefinitionList();
     int index = definitionList.indexOf(definitionToDelete);
     assert index >= 0;
     if (definitionList.size() == 1) {
-      PsiElement parent = spec.getParent();
-      if (parent instanceof GoConstDeclaration) {
-        ((GoConstDeclaration) parent).deleteSpec(spec);
+      if (spec.getParent() instanceof GoConstDeclaration constDecl) {
+        constDecl.deleteSpec(spec);
       } else {
         spec.delete();
       }
@@ -1405,6 +1417,7 @@ public class GoPsiImplUtil {
     deleteElementFromCommaSeparatedList(definitionToDelete);
   }
 
+  @RequiredWriteAction
   private static void deleteElementFromCommaSeparatedList(@Nullable PsiElement element) {
     if (element == null) {
       return;
@@ -1419,6 +1432,7 @@ public class GoPsiImplUtil {
     element.delete();
   }
 
+  @RequiredReadAction
   private static boolean hasNewLineBefore(PsiElement anchor) {
     PsiElement prevSibling = anchor.getPrevSibling();
     while (prevSibling instanceof PsiWhiteSpace) {
@@ -1431,6 +1445,7 @@ public class GoPsiImplUtil {
   }
 
   @Nullable
+  @RequiredReadAction
   public static GoExpression getValue(GoVarDefinition definition) {
     PsiElement parent = definition.getParent();
     if (parent instanceof GoVarSpec) {
@@ -1540,22 +1555,26 @@ public class GoPsiImplUtil {
   }
 
   @Nullable
+  @RequiredReadAction
   private static GoExpression getLastExpressionAfter(List<GoExpression> list, @Nullable PsiElement anchor) {
     if (anchor == null) return null;
     GoExpression last = ContainerUtil.getLastItem(list);
     return last != null && last.getTextRange().getStartOffset() >= anchor.getTextRange().getEndOffset() ? last : null;
   }
 
-  private static List<GoExpression> getExpressionsInRange(List<GoExpression> list,
-                                                          @Nullable PsiElement start,
-                                                          @Nullable PsiElement end) {
+  @RequiredReadAction
+  private static List<GoExpression> getExpressionsInRange(List<GoExpression> list, @Nullable PsiElement start, @Nullable PsiElement end) {
     if (start == null && end == null) {
       return list;
     }
-    return ContainerUtil.filter(list, expression -> (end == null || expression.getTextRange().getEndOffset() <= end.getTextRange().getStartOffset()) &&
-        (start == null || expression.getTextRange().getStartOffset() >= start.getTextRange().getEndOffset()));
+    return ContainerUtil.filter(
+      list,
+      expression -> (end == null || expression.getTextRange().getEndOffset() <= end.getTextRange().getStartOffset())
+        && (start == null || expression.getTextRange().getStartOffset() >= start.getTextRange().getEndOffset())
+    );
   }
 
+  @RequiredReadAction
   private static List<GoExpression> getExpressionsBefore(List<GoExpression> list, @Nullable PsiElement anchor) {
     return getExpressionsInRange(list, null, anchor);
   }

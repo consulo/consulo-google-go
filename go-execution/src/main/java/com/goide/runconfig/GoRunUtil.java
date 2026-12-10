@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.runconfig;
 
 import com.goide.GoFileType;
 import com.goide.psi.GoFile;
 import com.goide.psi.GoPackageClause;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.execution.action.ConfigurationContext;
 import consulo.fileChooser.FileChooserDescriptor;
 import consulo.fileChooser.FileChooserDescriptorFactory;
@@ -37,122 +37,132 @@ import consulo.ui.ex.awt.ComponentWithBrowseButton;
 import consulo.ui.ex.awt.TextBrowseFolderListener;
 import consulo.ui.ex.awt.TextComponentAccessor;
 import consulo.ui.ex.awt.TextFieldWithBrowseButton;
-import consulo.util.lang.function.Condition;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.Contract;
-
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 public class GoRunUtil {
-  private GoRunUtil() {
-  }
-
-  @Contract("null -> false")
-  public static boolean isPackageContext(@Nullable PsiElement contextElement) {
-    return PsiTreeUtil.getNonStrictParentOfType(contextElement, GoPackageClause.class) != null;
-  }
-
-  @Nullable
-  public static PsiFile findMainFileInDirectory(VirtualFile packageDirectory, Project project) {
-    for (VirtualFile file : packageDirectory.getChildren()) {
-      if (file == null) {
-        continue;
-      }
-      PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
-      if (isMainGoFile(psiFile)) {
-        return psiFile;
-      }
-    }
-    return null;
-  }
-
-  @Nullable
-  public static PsiElement getContextElement(@Nullable ConfigurationContext context) {
-    if (context == null) {
-      return null;
-    }
-    PsiElement psiElement = context.getPsiLocation();
-    if (psiElement == null || !psiElement.isValid()) {
-      return null;
+    private GoRunUtil() {
     }
 
-    FileIndexFacade indexFacade = FileIndexFacade.getInstance(psiElement.getProject());
-    PsiFileSystemItem psiFile = psiElement instanceof PsiFileSystemItem ? (PsiFileSystemItem)psiElement : psiElement.getContainingFile();
-    VirtualFile file = psiFile != null ? psiFile.getVirtualFile() : null;
-    if (file != null && !ScratchUtil.isScratch(file) &&
-        (!indexFacade.isInContent(file) || indexFacade.isExcludedFile(file))) {
-      return null;
+    @Contract("null -> false")
+    public static boolean isPackageContext(@Nullable PsiElement contextElement) {
+        return PsiTreeUtil.getNonStrictParentOfType(contextElement, GoPackageClause.class) != null;
     }
 
-    return psiElement;
-  }
+    @Nullable
+    @RequiredReadAction
+    public static PsiFile findMainFileInDirectory(VirtualFile packageDirectory, Project project) {
+        for (VirtualFile file : packageDirectory.getChildren()) {
+            if (file == null) {
+                continue;
+            }
+            PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
+            if (isMainGoFile(psiFile)) {
+                return psiFile;
+            }
+        }
+        return null;
+    }
 
-  public static void installGoWithMainFileChooser(Project project, TextFieldWithBrowseButton fileField) {
-    installFileChooser(project, fileField, false, false, goWithMainFileFilter(project));
-  }
+    @Nullable
+    @RequiredReadAction
+    public static PsiElement getContextElement(@Nullable ConfigurationContext context) {
+        if (context == null) {
+            return null;
+        }
+        PsiElement psiElement = context.getPsiLocation();
+        if (psiElement == null || !psiElement.isValid()) {
+            return null;
+        }
 
-  public static FileChooserDescriptor createGoWithMainFileChooserDescriptor(Project project) {
-    return createFileChooserDescriptor(project, false, false, goWithMainFileFilter(project));
-  }
+        FileIndexFacade indexFacade = FileIndexFacade.getInstance(psiElement.getProject());
+        PsiFileSystemItem psiFile = psiElement instanceof PsiFileSystemItem ? (PsiFileSystemItem) psiElement : psiElement.getContainingFile();
+        VirtualFile file = psiFile != null ? psiFile.getVirtualFile() : null;
+        if (file != null && !ScratchUtil.isScratch(file) &&
+            (!indexFacade.isInContent(file) || indexFacade.isExcludedFile(file))) {
+            return null;
+        }
 
-  private static Condition<VirtualFile> goWithMainFileFilter(Project project) {
-    return file -> {
-      if (file.getFileType() != GoFileType.INSTANCE) {
+        return psiElement;
+    }
+
+    public static void installGoWithMainFileChooser(Project project, TextFieldWithBrowseButton fileField) {
+        installFileChooser(project, fileField, false, false, goWithMainFileFilter(project));
+    }
+
+    public static FileChooserDescriptor createGoWithMainFileChooserDescriptor(Project project) {
+        return createFileChooserDescriptor(project, false, false, goWithMainFileFilter(project));
+    }
+
+    private static Predicate<VirtualFile> goWithMainFileFilter(Project project) {
+        return file -> {
+            if (file.getFileType() != GoFileType.INSTANCE) {
+                return false;
+            }
+            return isMainGoFile(PsiManager.getInstance(project).findFile(file));
+        };
+    }
+
+    @Contract("null -> false")
+    public static boolean isMainGoFile(@Nullable PsiFile psiFile) {
+        if (!GoTestFinder.isTestFile(psiFile) && psiFile instanceof GoFile goFile) {
+            return GoConstants.MAIN.equals(goFile.getPackageName()) && goFile.hasMainFunction();
+        }
         return false;
-      }
-      return isMainGoFile(PsiManager.getInstance(project).findFile(file));
-    };
-  }
-
-  @Contract("null -> false")
-  public static boolean isMainGoFile(@Nullable PsiFile psiFile) {
-    if (!GoTestFinder.isTestFile(psiFile) && psiFile instanceof GoFile) {
-      return GoConstants.MAIN.equals(((GoFile)psiFile).getPackageName()) && ((GoFile)psiFile).hasMainFunction();
     }
-    return false;
-  }
 
-  public static void installFileChooser(Project project,
-                                        ComponentWithBrowseButton field,
-                                        boolean directory) {
-    installFileChooser(project, field, directory, false);
-  }
-
-  public static void installFileChooser(Project project, ComponentWithBrowseButton field, boolean directory,
-                                        boolean showFileSystemRoots) {
-    installFileChooser(project, field, directory, showFileSystemRoots, null);
-  }
-
-  public static void installFileChooser(Project project,
-                                        ComponentWithBrowseButton field,
-                                        boolean directory,
-                                        boolean showFileSystemRoots,
-                                        @Nullable Condition<VirtualFile> fileFilter) {
-    FileChooserDescriptor chooseDirectoryDescriptor = createFileChooserDescriptor(project, directory, showFileSystemRoots, fileFilter);
-    if (field instanceof TextFieldWithBrowseButton) {
-      ((TextFieldWithBrowseButton)field).addBrowseFolderListener(new TextBrowseFolderListener(chooseDirectoryDescriptor, project));
+    public static void installFileChooser(Project project, ComponentWithBrowseButton field, boolean directory) {
+        installFileChooser(project, field, directory, false);
     }
-    else {
-      //noinspection unchecked
-      field.addActionListener(new ComponentWithBrowseButton.BrowseFolderActionListener(LocalizeValue.empty(),
-                                                                                       LocalizeValue.empty(),
-                                                                                       field,
-                                                                                       project,
-                                                                                       chooseDirectoryDescriptor,
-                                                                                       TextComponentAccessor.TEXT_FIELD_WITH_HISTORY_WHOLE_TEXT));
-    }
-  }
 
-  public static FileChooserDescriptor createFileChooserDescriptor(Project project,
-                                                                 boolean directory,
-                                                                 boolean showFileSystemRoots,
-                                                                 @Nullable Condition<VirtualFile> fileFilter) {
-    FileChooserDescriptor descriptor = directory
-                                       ? FileChooserDescriptorFactory.createSingleFolderDescriptor()
-                                       : FileChooserDescriptorFactory.createSingleLocalFileDescriptor();
-    descriptor.setRoots(project.getBaseDir());
-    descriptor.setShowFileSystemRoots(showFileSystemRoots);
-    descriptor.withFileFilter(fileFilter);
-    return descriptor;
-  }
+    public static void installFileChooser(
+        Project project,
+        ComponentWithBrowseButton field,
+        boolean directory,
+        boolean showFileSystemRoots
+    ) {
+        installFileChooser(project, field, directory, showFileSystemRoots, null);
+    }
+
+    public static void installFileChooser(
+        Project project,
+        ComponentWithBrowseButton field,
+        boolean directory,
+        boolean showFileSystemRoots,
+        @Nullable Predicate<VirtualFile> fileFilter
+    ) {
+        FileChooserDescriptor chooseDirectoryDescriptor = createFileChooserDescriptor(project, directory, showFileSystemRoots, fileFilter);
+        if (field instanceof TextFieldWithBrowseButton) {
+            ((TextFieldWithBrowseButton) field).addBrowseFolderListener(new TextBrowseFolderListener(chooseDirectoryDescriptor, project));
+        }
+        else {
+            //noinspection unchecked
+            field.addActionListener(new ComponentWithBrowseButton.BrowseFolderActionListener(
+                LocalizeValue.empty(),
+                LocalizeValue.empty(),
+                field,
+                project,
+                chooseDirectoryDescriptor,
+                TextComponentAccessor.TEXT_FIELD_WITH_HISTORY_WHOLE_TEXT
+            ));
+        }
+    }
+
+    public static FileChooserDescriptor createFileChooserDescriptor(
+        Project project,
+        boolean directory,
+        boolean showFileSystemRoots,
+        @Nullable Predicate<VirtualFile> fileFilter
+    ) {
+        FileChooserDescriptor descriptor = directory
+            ? FileChooserDescriptorFactory.createSingleFolderDescriptor()
+            : FileChooserDescriptorFactory.createSingleLocalFileDescriptor();
+        descriptor.setRoots(project.getBaseDir());
+        descriptor.setShowFileSystemRoots(showFileSystemRoots);
+        descriptor.withFileFilter(fileFilter);
+        return descriptor;
+    }
 }

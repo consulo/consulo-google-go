@@ -191,10 +191,10 @@ public class GoCoverageAnnotator extends BaseCoverageAnnotator {
               DirCoverageInfo dirCoverageInfo = getOrCreateDirectoryInfo(file.getParent());
               FileCoverageInfo fileCoverageInfo = getOrCreateFileInfo(file);
               data.processFile(file.getPath(), rangeData -> {
-                if (rangeData.hits > 0) {
-                  fileCoverageInfo.coveredLineCount += rangeData.statements;
+                if (rangeData.hits() > 0) {
+                  fileCoverageInfo.coveredLineCount += rangeData.statements();
                 }
-                fileCoverageInfo.totalLineCount += rangeData.statements;
+                fileCoverageInfo.totalLineCount += rangeData.statements();
                 return true;
               });
 

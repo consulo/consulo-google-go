@@ -13,49 +13,52 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.goide.stubs.index;
 
 import com.goide.GoFileElementType;
 import com.goide.psi.GoFunctionDeclaration;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.util.function.Processor;
 import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.psi.stub.IdFilter;
 import consulo.language.psi.stub.StringStubIndexExtension;
 import consulo.language.psi.stub.StubIndex;
 import consulo.language.psi.stub.StubIndexKey;
 import consulo.project.Project;
-
 import org.jspecify.annotations.Nullable;
+
 import java.util.Collection;
+import java.util.function.Predicate;
 
 @ExtensionImpl
 public class GoFunctionIndex extends StringStubIndexExtension<GoFunctionDeclaration> {
-  public static final StubIndexKey<String, GoFunctionDeclaration> KEY = StubIndexKey.createIndexKey("go.function");
+    public static final StubIndexKey<String, GoFunctionDeclaration> KEY = StubIndexKey.createIndexKey("go.function");
 
-  @Override
-  public int getVersion() {
-    return GoFileElementType.VERSION + 3;
-  }
+    @Override
+    public int getVersion() {
+        return GoFileElementType.VERSION + 3;
+    }
 
-  @Override
-  public StubIndexKey<String, GoFunctionDeclaration> getKey() {
-    return KEY;
-  }
+    @Override
+    public StubIndexKey<String, GoFunctionDeclaration> getKey() {
+        return KEY;
+    }
 
-  public static Collection<GoFunctionDeclaration> find(String name,
-                                                       Project project,
-                                                       @Nullable GlobalSearchScope scope,
-                                                       @Nullable IdFilter idFilter) {
-    return StubIndex.getElements(KEY, name, project, scope, idFilter, GoFunctionDeclaration.class);
-  }
+    public static Collection<GoFunctionDeclaration> find(
+        String name,
+        Project project,
+        @Nullable GlobalSearchScope scope,
+        @Nullable IdFilter idFilter
+    ) {
+        return StubIndex.getElements(KEY, name, project, scope, idFilter, GoFunctionDeclaration.class);
+    }
 
-  public static boolean process(String name,
-                                Project project,
-                                @Nullable GlobalSearchScope scope,
-                                @Nullable IdFilter idFilter,
-                                Processor<GoFunctionDeclaration> processor) {
-    return StubIndex.getInstance().processElements(KEY, name, project, scope, idFilter, GoFunctionDeclaration.class, processor);
-  }
+    public static boolean process(
+        String name,
+        Project project,
+        @Nullable GlobalSearchScope scope,
+        @Nullable IdFilter idFilter,
+        Predicate<GoFunctionDeclaration> processor
+    ) {
+        return StubIndex.getInstance().processElements(KEY, name, project, scope, idFilter, GoFunctionDeclaration.class, processor);
+    }
 }
