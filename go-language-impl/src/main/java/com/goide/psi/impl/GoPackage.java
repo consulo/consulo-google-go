@@ -16,6 +16,10 @@
 
 package com.goide.psi.impl;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.goide.GoIcons;
 import com.goide.project.GoVendoringUtil;
 import com.goide.psi.GoFile;
@@ -264,18 +268,17 @@ public class GoPackage extends FakePsiElement implements PsiDirectoryContainer {
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        PsiElement navigable = getNavigableElement();
-        if (navigable instanceof Navigatable navigatable && navigatable.canNavigate()) {
-            navigatable.navigate(requestFocus);
-        }
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.navigationTo(request -> {
+            PsiElement navigable = getNavigableElement();
+            return navigable instanceof Navigatable navigatable && navigatable.calcNavigateOptions().canNavigate() ? navigatable : null;
+        });
     }
 
     @Override
     @RequiredReadAction
-    public boolean canNavigate() {
-        return getNavigableElement() instanceof Navigatable navigatable && navigatable.canNavigate();
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.of(getNavigableElement() instanceof Navigatable navigatable && navigatable.calcNavigateOptions().canNavigate());
     }
 
     @Override

@@ -128,7 +128,7 @@ public class GoNewModuleBuilderProcessor implements NewModuleBuilderProcessor<Go
 
     private static void openMainFile(Project project, @Nullable VirtualFile main) {
         if (main != null && main.isValid()) {
-            FileEditorManager.getInstance(project).openFile(main, true);
+            FileEditorManager.getInstance(project).openFileAsync(main, true);
         }
     }
 }
