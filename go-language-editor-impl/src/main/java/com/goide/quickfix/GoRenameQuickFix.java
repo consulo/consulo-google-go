@@ -44,6 +44,11 @@ public class GoRenameQuickFix extends LocalQuickFixOnPsiElement {
   }
 
   @Override
+  public boolean startInWriteAction() {
+    return false;
+  }
+
+  @Override
   public void invoke(Project project,
                      PsiFile file,
                      PsiElement startElement,

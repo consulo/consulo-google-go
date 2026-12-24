@@ -18,7 +18,6 @@ package com.goide.inspections;
 
 import com.goide.psi.*;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.*;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.PsiElement;
@@ -109,23 +108,21 @@ public class GoExportedOwnDeclarationInspection extends GoInspectionBase {
       }
       GoType type = ((GoConstDefinition)element).findSiblingType();
       GoExpression value = ((GoConstDefinition)element).getValue();
-      WriteCommandAction.runWriteCommandAction(project, () -> {
-        PsiElement parent = element.getParent();
-        PsiElement grandParent = parent != null ? parent.getParent() : null;
-        if (parent instanceof GoConstSpec && grandParent instanceof GoConstDeclaration) {
-          if (!parent.isValid() || ((GoConstSpec)parent).getConstDefinitionList().indexOf(element) <= 0) {
-            return;
-          }
-          String typeText = type != null ? type.getText() : "";
-          String valueText = value != null ? value.getText() : "";
-          ((GoConstSpec)parent).deleteDefinition((GoConstDefinition)element);
-          if (grandParent.isValid()) {
-            ((GoConstDeclaration)grandParent).addSpec(name, typeText, valueText, (GoConstSpec)parent);
-            return;
-          }
+      PsiElement parent = element.getParent();
+      PsiElement grandParent = parent != null ? parent.getParent() : null;
+      if (parent instanceof GoConstSpec && grandParent instanceof GoConstDeclaration) {
+        if (!parent.isValid() || ((GoConstSpec)parent).getConstDefinitionList().indexOf(element) <= 0) {
+          return;
         }
-        LOG.error("Cannot run quick fix", AttachmentFactoryUtil.createAttachment(element.getContainingFile().getVirtualFile()));
-      });
+        String typeText = type != null ? type.getText() : "";
+        String valueText = value != null ? value.getText() : "";
+        ((GoConstSpec)parent).deleteDefinition((GoConstDefinition)element);
+        if (grandParent.isValid()) {
+          ((GoConstDeclaration)grandParent).addSpec(name, typeText, valueText, (GoConstSpec)parent);
+          return;
+        }
+      }
+      LOG.error("Cannot run quick fix", AttachmentFactoryUtil.createAttachment(element.getContainingFile().getVirtualFile()));
     }
   }
 
@@ -148,23 +145,21 @@ public class GoExportedOwnDeclarationInspection extends GoInspectionBase {
       }
       GoType type = ((GoVarDefinition)element).findSiblingType();
       GoExpression value = ((GoVarDefinition)element).getValue();
-      WriteCommandAction.runWriteCommandAction(project, () -> {
-        PsiElement parent = element.getParent();
-        PsiElement grandParent = parent != null ? parent.getParent() : null;
-        if (parent instanceof GoVarSpec && grandParent instanceof GoVarDeclaration) {
-          if (!parent.isValid() || ((GoVarSpec)parent).getVarDefinitionList().indexOf(element) <= 0) {
-            return;
-          }
-          String typeText = type != null ? type.getText() : "";
-          String valueText = value != null ? value.getText() : "";
-          ((GoVarSpec)parent).deleteDefinition((GoVarDefinition)element);
-          if (grandParent.isValid()) {
-            ((GoVarDeclaration)grandParent).addSpec(name, typeText, valueText, (GoVarSpec)parent);
-            return;
-          }
+      PsiElement parent = element.getParent();
+      PsiElement grandParent = parent != null ? parent.getParent() : null;
+      if (parent instanceof GoVarSpec && grandParent instanceof GoVarDeclaration) {
+        if (!parent.isValid() || ((GoVarSpec)parent).getVarDefinitionList().indexOf(element) <= 0) {
+          return;
         }
-        LOG.error("Cannot run quick fix", AttachmentFactoryUtil.createAttachment(element.getContainingFile().getVirtualFile()));
-      });
+        String typeText = type != null ? type.getText() : "";
+        String valueText = value != null ? value.getText() : "";
+        ((GoVarSpec)parent).deleteDefinition((GoVarDefinition)element);
+        if (grandParent.isValid()) {
+          ((GoVarDeclaration)grandParent).addSpec(name, typeText, valueText, (GoVarSpec)parent);
+          return;
+        }
+      }
+      LOG.error("Cannot run quick fix", AttachmentFactoryUtil.createAttachment(element.getContainingFile().getVirtualFile()));
     }
   }
 }

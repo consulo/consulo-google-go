@@ -19,7 +19,6 @@ package com.goide.quickfix;
 import com.goide.psi.GoStatement;
 import com.goide.psi.impl.GoElementFactory;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -45,10 +44,8 @@ public class GoReplaceWithReturnStatementQuickFix extends LocalQuickFixAndIntent
                      @Nullable Editor editor,
                      PsiElement startElement,
                      PsiElement endElement) {
-    WriteCommandAction.runWriteCommandAction(project, () -> {
-      if (startElement instanceof GoStatement) {
-        startElement.replace(GoElementFactory.createReturnStatement(project));
-      }
-    });
+    if (startElement instanceof GoStatement) {
+      startElement.replace(GoElementFactory.createReturnStatement(project));
+    }
   }
 }

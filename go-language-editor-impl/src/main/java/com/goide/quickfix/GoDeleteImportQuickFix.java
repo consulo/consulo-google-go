@@ -18,7 +18,6 @@ package com.goide.quickfix;
 
 import com.goide.psi.GoFile;
 import com.goide.psi.GoImportSpec;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalQuickFixBase;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiElement;
@@ -41,6 +40,6 @@ public class GoDeleteImportQuickFix extends LocalQuickFixBase {
     PsiFile file = element != null ? element.getContainingFile() : null;
     if (!(file instanceof GoFile)) return;
 
-    WriteCommandAction.runWriteCommandAction(project, () -> ((GoFile)file).deleteImport((GoImportSpec)element));
+    ((GoFile)file).deleteImport((GoImportSpec)element);
   }
 }

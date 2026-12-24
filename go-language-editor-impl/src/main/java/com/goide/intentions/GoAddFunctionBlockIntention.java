@@ -24,8 +24,10 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.language.editor.intention.BaseElementAtCaretIntentionAction;
 import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
 import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
@@ -59,5 +61,10 @@ public class GoAddFunctionBlockIntention extends BaseElementAtCaretIntentionActi
         }
       }
     }
+  }
+
+  @Override
+  public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    return IntentionPreviewInfo.EMPTY;
   }
 }

@@ -31,7 +31,6 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.go.GoConstants;
 import consulo.go.inspection.GoGeneralInspectionBase;
 import consulo.go.language.testing.GoTestFinder;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalQuickFixBase;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemsHolder;
@@ -174,18 +173,16 @@ public class GoInvalidPackageImportInspection extends GoGeneralInspectionBase {
     public void applyFix(Project project, ProblemDescriptor descriptor) {
       GoImportSpec element = ObjectUtil.tryCast(descriptor.getPsiElement(), GoImportSpec.class);
       if (element != null) {
-        WriteCommandAction.runWriteCommandAction(project, () -> {
-          PsiElement dot = element.getDot();
-          if (dot != null) {
-            dot.delete();
-            return;
-          }
+        PsiElement dot = element.getDot();
+        if (dot != null) {
+          dot.delete();
+          return;
+        }
 
-          PsiElement identifier = element.getIdentifier();
-          if (identifier != null) {
-            identifier.delete();
-          }
-        });
+        PsiElement identifier = element.getIdentifier();
+        if (identifier != null) {
+          identifier.delete();
+        }
       }
     }
   }

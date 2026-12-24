@@ -21,7 +21,6 @@ import com.goide.psi.GoVisitor;
 import com.goide.psi.impl.GoElementFactory;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.go.inspection.GoGeneralInspectionBase;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalInspectionToolSession;
 import consulo.language.editor.inspection.LocalQuickFixBase;
 import consulo.language.editor.inspection.ProblemDescriptor;
@@ -62,12 +61,7 @@ public class GoAddTrailingCommaInspection extends GoGeneralInspectionBase {
       if (!(e instanceof GoElement)) return;
       PsiErrorElement error = PsiTreeUtil.getNextSiblingOfType(e, PsiErrorElement.class);
       if (error == null) return;
-      new WriteCommandAction.Simple(project, getName().get(), e.getContainingFile()) {
-        @Override
-        protected void run() {
-          error.replace(GoElementFactory.createComma(project));
-        }
-      }.execute();
+      error.replace(GoElementFactory.createComma(project));
     }
   }
 }

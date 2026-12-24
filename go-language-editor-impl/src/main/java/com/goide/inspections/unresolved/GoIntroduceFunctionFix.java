@@ -29,6 +29,7 @@ import consulo.codeEditor.Editor;
 import consulo.go.GoConstants;
 import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
 import consulo.language.editor.intention.HighPriorityAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.template.ConstantNode;
 import consulo.language.editor.template.Template;
 import consulo.language.editor.template.TemplateManager;
@@ -183,6 +184,11 @@ public class GoIntroduceFunctionFix extends LocalQuickFixAndIntentionActionOnPsi
         else {
             ApplicationManager.getApplication().invokeLater(runnable);
         }
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        return IntentionPreviewInfo.EMPTY;
     }
 
     @Override

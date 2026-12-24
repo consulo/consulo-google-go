@@ -26,7 +26,6 @@ import com.goide.quickfix.GoRenameQuickFix;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.ApplicationManager;
 import consulo.find.FindManager;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.*;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.PsiElement;
@@ -50,7 +49,7 @@ public class GoUnusedImportInspection extends GoInspectionBase {
         return;
       }
       PsiFile file = element.getContainingFile();
-      WriteCommandAction.runWriteCommandAction(project, new GoImportOptimizer().processFile(file));
+      new GoImportOptimizer().processFile(file).run();
     }
   };
 

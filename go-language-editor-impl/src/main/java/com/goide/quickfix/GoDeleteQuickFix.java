@@ -17,7 +17,6 @@
 package com.goide.quickfix;
 
 import consulo.language.ast.IElementType;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalQuickFixBase;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiElement;
@@ -28,6 +27,7 @@ import consulo.util.lang.ObjectUtil;
 
 public class GoDeleteQuickFix extends LocalQuickFixBase {
   private final Class<? extends PsiElement> myClazz;
+  @SafeFieldForPreview
   private final IElementType myElementType;
 
   public GoDeleteQuickFix(LocalizeValue name, Class<? extends PsiElement> clazz) {
@@ -44,11 +44,9 @@ public class GoDeleteQuickFix extends LocalQuickFixBase {
 
   @Override
   public void applyFix(Project project, ProblemDescriptor descriptor) {
-    WriteCommandAction.runWriteCommandAction(project, () -> {
-      PsiElement element = ObjectUtil.tryCast(descriptor.getStartElement(), myClazz);
-      if (element != null && (myElementType == null || element.getNode().getElementType() == myElementType)) {
-        element.delete();
-      }
-    });
+    PsiElement element = ObjectUtil.tryCast(descriptor.getStartElement(), myClazz);
+    if (element != null && (myElementType == null || element.getNode().getElementType() == myElementType)) {
+      element.delete();
+    }
   }
 }

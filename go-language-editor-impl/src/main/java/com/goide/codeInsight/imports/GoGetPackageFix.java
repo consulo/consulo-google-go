@@ -35,6 +35,11 @@ public class GoGetPackageFix extends LocalQuickFixBase implements HighPriorityAc
   }
 
   @Override
+  public boolean startInWriteAction() {
+    return false;
+  }
+
+  @Override
   public void applyFix(Project project, ProblemDescriptor descriptor) {
     PsiElement element = descriptor.getPsiElement();
     if (element != null) {
