@@ -100,12 +100,6 @@
         </dependency>
         <dependency>
             <groupId>consulo</groupId>
-            <artifactId>consulo-language-code-style-ui-api</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>consulo</groupId>
             <artifactId>consulo-find-api</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>

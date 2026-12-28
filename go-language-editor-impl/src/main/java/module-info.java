@@ -26,7 +26,7 @@ module consulo.go.language.editor.impl {
     requires consulo.language.impl;
     requires consulo.language.editor.impl;
     requires consulo.language.editor.refactoring.api;
-    requires consulo.language.code.style.ui.api;
+    requires consulo.language.code.style.api;
     requires consulo.external.service.api;
     requires consulo.find.api;
 
