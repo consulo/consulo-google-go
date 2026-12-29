@@ -2,6 +2,10 @@ go.application.configuration.description:
     text: Go application run configuration
 go.application.configuration.name:
     text: Go Application
+go.auto.import.exclude.prompt:
+    text: 'Enter the import path to exclude from auto-import and completion:'
+go.auto.import.exclude.title:
+    text: Exclude Import Path
 go.file.description:
     text: Go files
 go.file.type.display.name:
