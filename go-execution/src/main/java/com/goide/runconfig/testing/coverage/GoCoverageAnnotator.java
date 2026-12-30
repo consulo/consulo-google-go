@@ -39,9 +39,9 @@ import org.jetbrains.annotations.TestOnly;
 import org.jspecify.annotations.Nullable;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ServiceAPI(ComponentScope.PROJECT)
 @ServiceImpl
@@ -49,8 +49,8 @@ public class GoCoverageAnnotator extends BaseCoverageAnnotator {
   private static final String STATEMENTS_SUFFIX = "% statements";
   private static final String FILES_SUFFIX = "% files";
 
-  private final Map<String, FileCoverageInfo> myFileCoverageInfos = new HashMap<>();
-  private final Map<String, DirCoverageInfo> myDirCoverageInfos = new HashMap<>();
+  private final Map<String, FileCoverageInfo> myFileCoverageInfos = new ConcurrentHashMap<>();
+  private final Map<String, DirCoverageInfo> myDirCoverageInfos = new ConcurrentHashMap<>();
 
   @Inject
   public GoCoverageAnnotator(Project project) {
@@ -122,6 +122,19 @@ public class GoCoverageAnnotator extends BaseCoverageAnnotator {
   public String getFileCoverageInformationString(VirtualFile file) {
     FileCoverageInfo coverageInfo = myFileCoverageInfos.get(file.getPath());
     return coverageInfo != null ? getStatementsCoverageString(coverageInfo) : null;
+  }
+
+  @Nullable
+  @Override
+  public DirCoverageInfo getDirCoverageInfo(PsiDirectory directory, CoverageSuitesBundle currentSuite) {
+    DirCoverageInfo info = myDirCoverageInfos.get(directory.getVirtualFile().getPath());
+    return info == null || info.totalFilesCount == 0 ? null : info;
+  }
+
+  @Nullable
+  @Override
+  public FileCoverageInfo getFileCoverageInfo(PsiFile file, CoverageSuitesBundle currentSuite) {
+    return myFileCoverageInfos.get(file.getVirtualFile().getPath());
   }
 
   @Override
