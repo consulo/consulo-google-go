@@ -22,9 +22,9 @@ import com.goide.psi.impl.GoPsiImplUtil;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.codeEditor.ScrollType;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.inspection.LocalInspectionToolSession;
 import consulo.language.editor.inspection.LocalQuickFix;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
 import consulo.language.editor.inspection.ProblemsHolder;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.editor.template.Template;
@@ -35,8 +35,8 @@ import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.util.collection.ContainerUtil;
-
 import org.jspecify.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -169,7 +169,7 @@ public class GoMissingReturnInspection extends GoInspectionBase {
     return HighlightDisplayLevel.ERROR;
   }
 
-  private static class AddReturnFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+  private static class AddReturnFix extends EditorQuickFixOnPsiElement {
     public AddReturnFix(GoBlock block) {
       super(block);
     }

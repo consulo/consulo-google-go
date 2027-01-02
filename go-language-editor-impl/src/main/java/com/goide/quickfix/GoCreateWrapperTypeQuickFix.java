@@ -22,7 +22,7 @@ import com.goide.psi.GoTypeSpec;
 import com.goide.psi.impl.GoElementFactory;
 import consulo.codeEditor.Editor;
 import consulo.language.editor.CodeInsightUtilCore;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.template.*;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -32,7 +32,7 @@ import consulo.project.Project;
 import consulo.util.collection.ContainerUtil;
 import org.jspecify.annotations.Nullable;
 
-public class GoCreateWrapperTypeQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class GoCreateWrapperTypeQuickFix extends EditorQuickFixOnPsiElement {
 
   private static final String INPUT_NAME = "INPUTVAR";
   private static final String OTHER_NAME = "OTHERVAR";

@@ -27,7 +27,8 @@ import com.goide.util.GoUtil;
 import consulo.application.ApplicationManager;
 import consulo.codeEditor.Editor;
 import consulo.go.GoConstants;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.template.ConstantNode;
@@ -49,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 
-public class GoIntroduceFunctionFix extends LocalQuickFixAndIntentionActionOnPsiElement implements HighPriorityAction {
+public class GoIntroduceFunctionFix extends EditorQuickFixOnPsiElement implements HighPriorityAction {
     private final String myName;
 
     public GoIntroduceFunctionFix(PsiElement element, String name) {
@@ -187,7 +188,7 @@ public class GoIntroduceFunctionFix extends LocalQuickFixAndIntentionActionOnPsi
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
         return IntentionPreviewInfo.EMPTY;
     }
 

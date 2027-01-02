@@ -16,22 +16,26 @@
 
 package com.goide.intentions;
 
+import com.goide.GoFileType;
+import com.goide.GoLanguage;
 import com.goide.psi.*;
 import com.goide.psi.impl.GoElementFactory;
 import com.goide.psi.impl.GoPsiImplUtil;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.BaseElementAtCaretIntentionAction;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.go.localize.GoLocalize;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.util.collection.MultiMap;
 import consulo.util.lang.ObjectUtil;
-import org.jspecify.annotations.Nullable;
 import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
@@ -39,17 +43,47 @@ import java.util.Set;
 import static consulo.util.collection.ContainerUtil.*;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "go.move.to.struct.initializer", fileExtensions = "go", categories = "Go")
-public class GoMoveToStructInitializationIntention extends BaseElementAtCaretIntentionAction {
+public class GoMoveToStructInitializationIntention extends ElementIntentionTool {
   public static final LocalizeValue NAME = LocalizeValue.localizeTODO("Move field assignment to struct initialization");
 
-  public GoMoveToStructInitializationIntention() {
-    setText(NAME);
+  @Override
+  public String getId() {
+    return "go.move.to.struct.initializer";
   }
 
   @Override
-  public boolean isAvailable(Project project, Editor editor, PsiElement element) {
-    return getData(element) != null;
+  public Language getLanguage() {
+    return GoLanguage.INSTANCE;
+  }
+
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return GoLocalize.intentionGoMoveToStructInitializationDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      GoFileType.INSTANCE,
+      GoLocalize.intentionGoMoveToStructInitializationBefore(),
+      GoLocalize.intentionGoMoveToStructInitializationAfter()
+    ));
+  }
+
+  @Override
+  public LocalizeValue getName() {
+    return NAME;
+  }
+
+  @Override
+  @RequiredReadAction
+  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+    return getData(element) != null ? getName() : null;
   }
 
   @Nullable
@@ -226,7 +260,7 @@ public class GoMoveToStructInitializationIntention extends BaseElementAtCaretInt
   }
 
   @Override
-  public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+  protected void applyFix(IntentionContext context, PsiElement element) {
     Data data = getData(element);
     if (data == null) return;
     moveFieldReferenceExpressions(data);

@@ -19,17 +19,14 @@ package com.goide.quickfix;
 import com.goide.psi.GoFunctionDeclaration;
 import com.goide.psi.GoSignature;
 import com.goide.psi.impl.GoElementFactory;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.util.lang.ObjectUtil;
 
-import org.jspecify.annotations.Nullable;
-
-public class GoEmptySignatureQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class GoEmptySignatureQuickFix extends LocalQuickFixOnPsiElement {
   public static final LocalizeValue QUICK_FIX_NAME = LocalizeValue.localizeTODO("Fix signature");
 
   public GoEmptySignatureQuickFix(GoFunctionDeclaration functionDeclaration) {
@@ -44,7 +41,6 @@ public class GoEmptySignatureQuickFix extends LocalQuickFixAndIntentionActionOnP
   @Override
   public void invoke(Project project,
                      PsiFile file,
-                     @Nullable Editor editor,
                      PsiElement startElement,
                      PsiElement endElement) {
     GoFunctionDeclaration function = ObjectUtil.tryCast(startElement, GoFunctionDeclaration.class);

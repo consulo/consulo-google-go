@@ -18,15 +18,14 @@ package com.goide.quickfix;
 
 import com.goide.psi.GoStatement;
 import com.goide.psi.impl.GoElementFactory;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import org.jspecify.annotations.Nullable;
 
-public class GoReplaceWithReturnStatementQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class GoReplaceWithReturnStatementQuickFix extends LocalQuickFixOnPsiElement {
   public static final LocalizeValue QUICK_FIX_NAME = LocalizeValue.localizeTODO("Replace with 'return'");
 
   public GoReplaceWithReturnStatementQuickFix(@Nullable PsiElement element) {
@@ -41,7 +40,6 @@ public class GoReplaceWithReturnStatementQuickFix extends LocalQuickFixAndIntent
   @Override
   public void invoke(Project project,
                      PsiFile file,
-                     @Nullable Editor editor,
                      PsiElement startElement,
                      PsiElement endElement) {
     if (startElement instanceof GoStatement) {

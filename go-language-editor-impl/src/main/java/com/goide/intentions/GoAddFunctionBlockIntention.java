@@ -16,40 +16,79 @@
 
 package com.goide.intentions;
 
+import com.goide.GoFileType;
+import com.goide.GoLanguage;
 import com.goide.editor.smart.GoSmartEnterProcessor;
 import com.goide.psi.GoBlock;
 import com.goide.psi.GoFunctionOrMethodDeclaration;
 import com.goide.psi.impl.GoElementFactory;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.BaseElementAtCaretIntentionAction;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.go.localize.GoLocalize;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.util.lang.ObjectUtil;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "go.add.function.body", fileExtensions = "go", categories = "Go")
-public class GoAddFunctionBlockIntention extends BaseElementAtCaretIntentionAction {
+public class GoAddFunctionBlockIntention extends ElementIntentionTool {
   public static final LocalizeValue NAME = LocalizeValue.localizeTODO("Add function body");
 
-  public GoAddFunctionBlockIntention() {
-    setText(NAME);
+  @Override
+  public String getId() {
+    return "go.add.function.body";
   }
 
   @Override
-  public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+  public Language getLanguage() {
+    return GoLanguage.INSTANCE;
+  }
+
+  @Override
+  public LocalizeValue[] getGroupPath() {
+    return new LocalizeValue[0];
+  }
+
+  @Override
+  public LocalizeValue getDescription() {
+    return GoLocalize.intentionGoAddFunctionBlockDescription();
+  }
+
+  @Override
+  public List<IntentionExample> getExamples() {
+    return List.of(new IntentionExample(
+      GoFileType.INSTANCE,
+      GoLocalize.intentionGoAddFunctionBlockBefore(),
+      GoLocalize.intentionGoAddFunctionBlockAfter()
+    ));
+  }
+
+  @Override
+  public LocalizeValue getName() {
+    return NAME;
+  }
+
+  @Override
+  @RequiredReadAction
+  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
     PsiElement parent = element.getParent();
-    return parent instanceof GoFunctionOrMethodDeclaration && ((GoFunctionOrMethodDeclaration)parent).getBlock() == null;
+    return parent instanceof GoFunctionOrMethodDeclaration && ((GoFunctionOrMethodDeclaration)parent).getBlock() == null ? getName() : null;
   }
 
   @Override
-  public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+  protected void applyFix(IntentionContext context, PsiElement element) {
+    Project project = context.project();
+    Editor editor = context.editor();
     PsiElement parent = element.getParent();
     if (parent instanceof GoFunctionOrMethodDeclaration) {
       GoBlock block = ((GoFunctionOrMethodDeclaration)parent).getBlock();
@@ -64,7 +103,7 @@ public class GoAddFunctionBlockIntention extends BaseElementAtCaretIntentionActi
   }
 
   @Override
-  public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+  protected IntentionPreviewInfo generatePreview(IntentionContext previewContext) {
     return IntentionPreviewInfo.EMPTY;
   }
 }

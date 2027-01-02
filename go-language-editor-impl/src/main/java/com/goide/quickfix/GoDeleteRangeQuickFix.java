@@ -16,17 +16,14 @@
 
 package com.goide.quickfix;
 
-import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.logging.Logger;
 import consulo.project.Project;
 
-import org.jspecify.annotations.Nullable;
-
-public class GoDeleteRangeQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class GoDeleteRangeQuickFix extends LocalQuickFixOnPsiElement {
   private static final Logger LOG = Logger.getInstance(GoDeleteRangeQuickFix.class);
   private final LocalizeValue myName;
   
@@ -46,7 +43,6 @@ public class GoDeleteRangeQuickFix extends LocalQuickFixAndIntentionActionOnPsiE
   @Override
   public void invoke(Project project,
                      PsiFile file,
-                     @Nullable Editor editor,
                      PsiElement start,
                      PsiElement end) {
     if (start.isValid() && end.isValid()) {

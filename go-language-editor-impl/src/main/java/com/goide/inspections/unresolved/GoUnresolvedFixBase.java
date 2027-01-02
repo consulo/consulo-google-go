@@ -19,7 +19,7 @@ package com.goide.inspections.unresolved;
 import com.goide.psi.GoReferenceExpressionBase;
 import com.goide.refactor.GoRefactoringUtil;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.template.Template;
 import consulo.language.editor.template.TemplateManager;
 import consulo.language.editor.template.TemplateSettings;
@@ -29,11 +29,11 @@ import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.util.AttachmentFactoryUtil;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
-
 import org.jspecify.annotations.Nullable;
+
 import java.util.Map;
 
-public abstract class GoUnresolvedFixBase extends LocalQuickFixAndIntentionActionOnPsiElement {
+public abstract class GoUnresolvedFixBase extends EditorQuickFixOnPsiElement {
   private final String myName;
   private final String myWhat;
   private final String myTemplateId;

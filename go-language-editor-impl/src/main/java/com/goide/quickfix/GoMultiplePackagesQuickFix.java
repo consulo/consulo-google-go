@@ -26,7 +26,7 @@ import consulo.disposer.Disposer;
 import consulo.go.GoConstants;
 import consulo.go.language.testing.GoTestFinder;
 import consulo.language.editor.WriteCommandAction;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -39,13 +39,13 @@ import consulo.ui.ex.awt.JBLabel;
 import consulo.ui.ex.popup.JBPopup;
 import consulo.ui.ex.popup.JBPopupFactory;
 import consulo.util.lang.StringUtil;
-import org.jspecify.annotations.Nullable;
 import org.jetbrains.annotations.TestOnly;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 
-public class GoMultiplePackagesQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class GoMultiplePackagesQuickFix extends EditorQuickFixOnPsiElement {
   private static String myTestingPackageName;
   private final Collection<String> myPackages;
   private final String myPackageName;

@@ -34,7 +34,7 @@ import consulo.go.language.testing.GoTestFinder;
 import consulo.language.editor.AutoImportHelper;
 import consulo.language.editor.FileModificationService;
 import consulo.language.editor.hint.HintManager;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.HintAction;
 import consulo.language.psi.PsiDirectory;
@@ -55,14 +55,14 @@ import consulo.ui.ex.popup.JBPopupFactory;
 import consulo.undoRedo.CommandProcessor;
 import consulo.util.lang.Comparing;
 import consulo.util.lang.StringUtil;
-
 import org.jspecify.annotations.Nullable;
-import javax.swing.*;
+
 import java.util.*;
+import javax.swing.*;
 
 import static consulo.util.collection.ContainerUtil.*;
 
-public class GoImportPackageQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement implements HintAction, HighPriorityAction {
+public class GoImportPackageQuickFix extends EditorQuickFixOnPsiElement implements HintAction, HighPriorityAction {
   private final String myPackageName;
   @Nullable
   private List<String> myPackagesToImport;
