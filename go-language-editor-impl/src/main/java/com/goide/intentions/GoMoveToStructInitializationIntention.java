@@ -25,7 +25,6 @@ import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.go.localize.GoLocalize;
 import consulo.language.Language;
-import consulo.language.editor.intention.ElementIntentionTool;
 import consulo.language.editor.intention.IntentionContext;
 import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
@@ -43,7 +42,7 @@ import java.util.Set;
 import static consulo.util.collection.ContainerUtil.*;
 
 @ExtensionImpl
-public class GoMoveToStructInitializationIntention extends ElementIntentionTool {
+public class GoMoveToStructInitializationIntention extends GoCaretIntentionTool {
   public static final LocalizeValue NAME = LocalizeValue.localizeTODO("Move field assignment to struct initialization");
 
   @Override
@@ -82,8 +81,8 @@ public class GoMoveToStructInitializationIntention extends ElementIntentionTool 
 
   @Override
   @RequiredReadAction
-  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
-    return getData(element) != null ? getName() : null;
+  protected boolean isAvailable(PsiElement element) {
+    return getData(element) != null;
   }
 
   @Nullable

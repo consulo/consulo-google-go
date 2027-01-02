@@ -27,7 +27,6 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.go.localize.GoLocalize;
 import consulo.language.Language;
-import consulo.language.editor.intention.ElementIntentionTool;
 import consulo.language.editor.intention.IntentionContext;
 import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
@@ -36,12 +35,11 @@ import consulo.language.psi.PsiElement;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.util.lang.ObjectUtil;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 @ExtensionImpl
-public class GoAddFunctionBlockIntention extends ElementIntentionTool {
+public class GoAddFunctionBlockIntention extends GoCaretIntentionTool {
   public static final LocalizeValue NAME = LocalizeValue.localizeTODO("Add function body");
 
   @Override
@@ -80,9 +78,9 @@ public class GoAddFunctionBlockIntention extends ElementIntentionTool {
 
   @Override
   @RequiredReadAction
-  protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+  protected boolean isAvailable(PsiElement element) {
     PsiElement parent = element.getParent();
-    return parent instanceof GoFunctionOrMethodDeclaration && ((GoFunctionOrMethodDeclaration)parent).getBlock() == null ? getName() : null;
+    return parent instanceof GoFunctionOrMethodDeclaration && ((GoFunctionOrMethodDeclaration)parent).getBlock() == null;
   }
 
   @Override
